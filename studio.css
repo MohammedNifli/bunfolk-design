@@ -27,3 +27,49 @@ nav{gap:2vw}.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{padding:9
 @media(max-width:370px){nav button{font-size:12px}nav{gap:2.5vw}}
 @media(min-width:851px){.board .brew{max-width:300px}.board .brew.tall{max-width:345px}.station .spit{width:min(22%,17vh)}}
 @media(prefers-reduced-motion:reduce){.orbitItem{transition:none!important}}
+
+.feature { touch-action: pan-y pinch-zoom; }
+.heroInfo > div, .dish, .controls { min-width: 0; }
+.tabs, .actions { flex-wrap: wrap; }
+.tabs button, .close, .actions button:not(.red) { min-height: 44px; min-width: 44px; }
+.heroInfo button, .actions .red { max-width: 100%; }
+.actions .red span { white-space: nowrap; }
+
+@media (max-width: 850px) {
+  nav { flex-wrap: wrap; column-gap: clamp(8px, 2vw, 20px); row-gap: 0; }
+  nav button, header > button { min-height: 44px; padding-inline: 6px; }
+  .build .panel { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 600px) {
+  header { gap: 4px 8px; }
+  header strong { white-space: nowrap; }
+  .feature h1, [dir=rtl] .feature h1, .feature.item5 h1 {
+    inset-inline: 4%;
+    width: auto;
+    font-size: clamp(30px, 10.5vw, 64px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .orbitItem { width: min(62vw, 34svh); top: 43%; }
+  .heroInfo p { margin-inline: auto; }
+  .build .actions .red { flex: 1 0 auto; justify-content: center; }
+  .grid, .station .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 105px), 1fr)); }
+  .grid button { padding-inline: 6px; }
+  .visit { display: flex; padding: 28px 5%; }
+  .visit button { min-height: 44px; }
+}
+
+@media (max-width: 360px) {
+  .catalog { grid-template-columns: minmax(0, 1fr); }
+  .plate { aspect-ratio: 1.45; }
+  .build .actions .red { flex-basis: 100%; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  header { position: static; }
+  #menu { scroll-margin-top: 0; }
+  .feature { height: 385px; }
+  .orbitItem { width: min(31vw, 210px); top: 50%; }
+  .feature h1, [dir=rtl] .feature h1, .feature.item5 h1 { font-size: clamp(32px, 7vw, 65px); }
+}
