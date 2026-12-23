@@ -64,6 +64,7 @@ function App(){
  const [combo,pack]=useState(false),[step,stage]=useState(0)
  const swipe=useRef(false)
  const [cat,filter]=useState(0)
+ const [navigationOpen,setNavigationOpen]=useState(false)
  const [ar,lang]=useState(false),[i,select]=useState(0),[page,set]=useState(''),[cart,save]=useState([]),[draft,edit]=useState({id:0,o:defaults[0],q:1}),[closed,seal]=useState(false),[msg,note]=useState('')
  const dialog=useRef(),start=useRef(),timer=useRef()
  const t=(a,b)=>ar?b:a,cash=p=>ar?p+' ر.ق':'₹'+p,name=k=>items[k][+ar],fee=x=>x[2+Number(ar)]
@@ -104,10 +105,25 @@ function App(){
  const count=cart.reduce((s,x)=>s+x.q,0)
  const action=k=>k===5?t('Build my wrap','حضّر الراب'):k<2?t('Build my burger','حضّر برغرك'):t('Customise','خصّص طلبك')
  return <>
- <header><strong><Art html={burger}/>{t('Bunfolk','بان فولك')}</strong>
- <nav><button onClick={()=>{select(0);window.scrollTo(0,0)}}>{t('Home','الرئيسية')}</button><button onClick={browse}>{titles.menu}</button><button onClick={()=>open(5)}>{t('Wrap bar','ركن الراب')}</button><button onClick={()=>open(0,-1,true)}>{t('Combos','الوجبات')}</button><button onClick={()=>set('places')}>{t('Locations','الفروع')}</button></nav>
- <button className="lang" onClick={()=>set('region')}>{t('India / EN','قطر / عربي')} ⌄</button>
- <button className="dark" onClick={()=>set('bag')}><Art html={bag}/>{t('Bag','السلة')}<span key={count}>{count}</span></button></header>
+ <header className={navigationOpen?'navigation-open':''} onBlur={event=>{
+   if(!event.currentTarget.contains(event.relatedTarget))setNavigationOpen(false)
+ }} onKeyDown={event=>{
+   if(event.key==='Escape'&&navigationOpen){
+     setNavigationOpen(false)
+     event.currentTarget.querySelector('.nav-toggle').focus()
+   }
+ }}>
+ <strong><Art html={burger}/>{t('Bunfolk','بان فولك')}</strong>
+ <button className="nav-toggle" aria-label={t('Navigation','التنقل')} aria-expanded={navigationOpen} aria-controls="site-navigation region-control" onClick={()=>setNavigationOpen(open=>!open)}>
+   <span aria-hidden="true">{navigationOpen?'×':'☰'}</span>
+ </button>
+ <nav id="site-navigation" aria-label={t('Main navigation','التنقل الرئيسي')} onClick={()=>setNavigationOpen(false)}><button onClick={event=>{
+   if(navigationOpen)event.currentTarget.closest('header').querySelector('.nav-toggle').focus()
+   select(0)
+   window.scrollTo(0,0)
+ }}>{t('Home','الرئيسية')}</button><button onClick={browse}>{titles.menu}</button><button onClick={()=>open(5)}>{t('Wrap bar','ركن الراب')}</button><button onClick={()=>open(0,-1,true)}>{t('Combos','الوجبات')}</button><button onClick={()=>set('places')}>{t('Locations','الفروع')}</button></nav>
+ <button id="region-control" className="lang" onClick={()=>{setNavigationOpen(false);set('region')}}>{t('India / EN','قطر / عربي')} ⌄</button>
+ <button className="dark" onClick={()=>{setNavigationOpen(false);set('bag')}}><Art html={bag}/>{t('Bag','السلة')}<span key={count}>{count}</span></button></header>
  <main className={'feature item'+i} onClickCapture={e=>{if(swipe.current&&e.detail){e.stopPropagation();swipe.current=false}}} onPointerDown={e=>{swipe.current=false;start.current=[e.clientX,e.clientY]}} onPointerCancel={()=>start.current=null} onPointerUp={e=>{if(!start.current)return;let [x,y]=start.current;start.current=null;let dx=x-e.clientX;if(Math.abs(dx)>Math.max(45,Math.abs(y-e.clientY))){swipe.current=true;advance(Math.sign(dx)*(ar?-1:1))}}}>
  <h1 key={'label'+i}>{name(i)}</h1>
  <div className="orbit">{sequence.slice(0,6).map((k,n)=>{
