@@ -29,6 +29,12 @@ nav{gap:2vw}.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{padding:9
 @media(prefers-reduced-motion:reduce){.orbitItem{transition:none!important}}
 
 .feature { touch-action: pan-y pinch-zoom; }
+.whatsapp-checkout { display: grid; gap: 10px; margin-block: 14px; }
+.whatsapp-checkout p { margin: 0; }
+.whatsapp-checkout .red { justify-content: space-between; }
+.whatsapp-checkout .red span { white-space: nowrap; }
+.receipt-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.receipt-links a { color: var(--ink); font-weight: bold; padding-block: 10px; }
 .nav-toggle { display: none; }
 .heroInfo > div, .dish, .controls { min-width: 0; }
 .tabs, .actions { flex-wrap: wrap; }

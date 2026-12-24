@@ -1,11 +1,22 @@
 import {JSDOM} from 'jsdom'
-import {readdirSync} from 'node:fs'
+import {readdirSync,readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const {window}=new JSDOM('<div id="root"></div>',{url:'http://localhost/'})
 Object.assign(globalThis,{window,Element:window.Element,MutationObserver:window.MutationObserver,document:window.document})
+Object.defineProperty(globalThis,'navigator',{value:window.navigator,configurable:true})
 Object.assign(window.HTMLDialogElement.prototype,{showModal(){this.open=true},close(){this.open=false}})
 window.Element.prototype.scrollIntoView=()=>{}
-await import('./dist/assets/'+readdirSync('dist/assets').find(f=>f.endsWith('.js')))
+globalThis.Path2D=class {}
+const printed=[]
+window.HTMLCanvasElement.prototype.getContext=()=>({
+ fillRect(){},save(){},restore(){},translate(){},scale(){},stroke(){},
+ fillText(value){printed.push(value)}
+})
+const image='data:image/png;base64,'+readFileSync('public/board.png').toString('base64')
+window.HTMLCanvasElement.prototype.toDataURL=()=>image
+let chat
+window.HTMLAnchorElement.prototype.click=function(){chat=new URL(this.href)}
+await import('./dist/assets/'+readdirSync('dist/assets').find(f=>/^index-[^.]+\.js$/.test(f)))
 const tick=()=>new Promise(r=>setTimeout(r,35))
 await tick()
 const $=s=>document.querySelector(s)
@@ -37,7 +48,33 @@ await press('Edit','Paneer','Roll wrap','Save')
 check('₹358')
 await press('+ Browse','Crispy Chicken','Double chicken','Close bun','Add to bag')
 check('₹647')
-await press('Place demo order','Back to café','Combos','Side fries','Ketchup','Mint lime','Mocha shake')
+async function verifyReceipt(label){
+ chat=undefined
+ await press(label)
+ assert.equal(chat.origin+chat.pathname,'https://wa.me/918943737227')
+ const url=new URL(chat.searchParams.get('text').split('\n').pop())
+ assert.equal(url.origin,'https://bunfolk-design.vercel.app')
+ const original=document.getElementById('root')
+ original.id='customer'
+ const viewer=document.createElement('div')
+ viewer.id='root'
+ document.body.append(viewer)
+ window.history.replaceState({},'',url.search)
+ await import('./dist/assets/'+readdirSync('dist/assets').find(f=>/^index-[^.]+\.js$/.test(f))+'?view='+printed.length)
+ for(let i=0;i<100&&!viewer.querySelector('iframe');i++)await tick()
+ const file=await (await fetch(viewer.querySelector('iframe').src)).blob()
+ viewer.remove()
+ original.id='root'
+ window.history.replaceState({},'','/')
+ assert.equal(file.type,'application/pdf')
+ assert.equal(Buffer.from(await file.arrayBuffer()).subarray(0,5).toString(),'%PDF-')
+}
+await verifyReceipt('Place Order in WhatsApp')
+assert.ok(printed.includes('Total: ₹647'))
+await press('−','Remove','Remove','+ Browse')
+$('.close').click()
+await tick()
+await press('Combos','Side fries','Ketchup','Mint lime','Mocha shake')
 check('₹418')
 assert.ok($('.tray .packet') && $('.tray .d28') && !$('.tray .d27'))
 await press('Garlic dip','Iced latte')
@@ -54,7 +91,10 @@ assert.ok($('.side .d29') && $('.grid .d28'))
 check('₹348')
 await press('Blend shake','Add to bag')
 check('₹766')
-await press('Place demo order','Back to café','India','قطر')
+await press('Remove','Remove','+ Browse')
+$('.close').click()
+await tick()
+await press('India','قطر')
 assert.equal(document.documentElement.dir,'rtl')
 await press('القائمة','دجاج مقرمش','دجاج مضاعف','أغلق','أضف')
 check('28 ر.ق')
@@ -62,8 +102,8 @@ await press('+ تصفّح','راب شاورما','بانير','لفّ','أضف')
 check('44 ر.ق')
 await press('تعديل','شيدر','أغلق','حفظ')
 check('42 ر.ق')
-await press('تأكيد')
-check('اكتملت')
+await verifyReceipt('أرسل الطلب عبر واتساب')
+assert.ok(printed.includes('الإجمالي: 42 ر.ق'))
 console.log('Passed touch swipe, burger, wrap, quantity, editing, checkout and RTL')
 window.close()
 

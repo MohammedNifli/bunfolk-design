@@ -70,6 +70,24 @@ function App(){
  const t=(a,b)=>ar?b:a,cash=p=>ar?p+' ر.ق':'₹'+p,name=k=>items[k][+ar],fee=x=>x[2+Number(ar)]
  const price=(k,o=defaults[k])=>items[k][4+Number(ar)]+o.reduce((s,v,j)=>s+(v?fee(extras[k][j]):0),0)
  const total=cart.reduce((s,x)=>s+price(x.id,x.o)*x.q,0)
+ function placeWhatsAppOrder(){
+   const rows=cart.map(({id,q,o})=>[id,q,...o.map(Number)])
+   const receipt=new URL('https://bunfolk-design.vercel.app/')
+   receipt.searchParams.set('order',btoa(JSON.stringify([Number(ar),...rows])).replace(/=+$/,''))
+   const message=[
+     t('Order request · Tenkasi','طلب شراء · قطر'),
+     ...cart.map(({id,q})=>q+' × '+name(id)),
+     t('Total: ','الإجمالي: ')+cash(total),
+     t('Order PDF','ملف الطلب')+'\n'+receipt.href
+   ].join('\n')
+   const link=document.createElement('a')
+   link.href='https://wa.me/918943737227?text='+encodeURIComponent(message)
+   link.target='_blank'
+   link.rel='noopener noreferrer'
+   document.body.append(link)
+   link.click()
+   link.remove()
+ }
  const {id,o,q,index}=draft, build=id<2||id===5,drink=drinks.includes(id),offset=id===5?7:6
  const parts=build?o.slice(offset):[]
  const paired=parts.some(Boolean)
@@ -168,11 +186,50 @@ function App(){
  {cart.map((x,j)=><article key={j}><button className="row" onClick={()=>open(x.id,j)}><Food id={x.id} o={x.o}/>{name(x.id)}<em key={x.q}>{cash(price(x.id,x.o)*x.q)}</em></button>
  <div>{extras[x.id].filter((_,n)=>x.o[n]).map(a=>a[+ar]).join(' · ')}</div>
  <div className="actions"><button onClick={()=>change(j,-1)}>{x.q===1?t('Remove','حذف'):'−'}</button>{x.q}<button onClick={()=>change(j,1)}>+</button><button onClick={()=>open(x.id,j)}>{t('Edit','تعديل')}</button></div></article>)}
- {total?<><p>{t('Demo only. No payment or order will be sent.','تجربة فقط. لن يُرسل الطلب ولن يُخصم أي مبلغ.')}</p><button className="red" onClick={()=>{set('done');save([]);note('')}}>{t('Place demo order','تأكيد الطلب التجريبي')} <span key={total}>{cash(total)}</span></button></>:<p>{t('Your bag is empty.','سلّتك فارغة.')}</p>}
+ {total?<div className="whatsapp-checkout">
+ <button className="red" onClick={placeWhatsAppOrder}>{t('Place Order in WhatsApp','أرسل الطلب عبر واتساب')} <span>{cash(total)}</span></button>
+ </div>:<p>{t('Your bag is empty.','سلّتك فارغة.')}</p>}
  <button className="row" onClick={()=>{filter(0);set('menu')}} >+ {t('Browse menu','تصفّح القائمة')}</button></>}
  {page==='done'&&<><div className="done">✓</div><p>{t('No payment taken or order sent.','لم يُخصم أي مبلغ ولم يُرسل أي طلب.')}</p><button className="red" onClick={()=>set('')}>{t('Back to café','العودة للمقهى')}</button></>}
  </div></dialog></>}
-createRoot(document.getElementById('root')).render(<App/>)
+async function showReceipt(encoded,root){
+ try {
+   const [language,...rows]=JSON.parse(atob(encoded))
+   if(![0,1].includes(language)||!rows.length||rows.length>40)throw Error()
+   const cash=value=>language?value+' ر.ق':'₹'+value
+   let total=0
+   const lines=rows.map(([id,quantity,...options])=>{
+     if(!Number.isInteger(id)||!items[id]||!Number.isInteger(quantity)||quantity<1||quantity>9999||
+        options.length!==defaults[id].length||options.some(v=>v!==0&&v!==1))throw Error()
+     const selected=extras[id].filter((_,i)=>options[i])
+     const subtotal=quantity*(items[id][4+language]+selected.reduce((sum,x)=>sum+x[2+language],0))
+     total+=subtotal
+     return {quantity,name:items[id][language],options:selected.map(x=>x[language]),subtotal:cash(subtotal)}
+   })
+   const {orderPdf}=await import('./order-pdf.js')
+   const file=orderPdf({
+     arabic:!!language,brand:language?'مقهى بان فولك':'Bunfolk Café',
+     branch:language?'قطر':'Tenkasi, India',title:language?'طلب شراء':'Order request',
+     logoPath:burger.match(/<path d="([^"]+)"/)[1],lines,
+     total:(language?'الإجمالي: ':'Total: ')+cash(total)
+   })
+   const pdf=URL.createObjectURL(file)
+   const view=document.createElement('iframe')
+   view.title='Order PDF'
+   view.src=pdf
+   view.style.cssText='width:100%;height:90svh;border:none'
+   const link=document.createElement('a')
+   link.href=pdf
+   link.textContent=language?'فتح ملف الطلب':'Open order PDF'
+   root.replaceChildren(link,view)
+ } catch {
+   root.textContent='Unable to load this order. / تعذّر فتح الطلب'
+ }
+}
+const root=document.getElementById('root')
+const order=new URLSearchParams(window.location.search).get('order')
+if(order)showReceipt(order,root)
+else createRoot(root).render(<App/>)
 
 import './builder.css'
 import './cafe.css'
